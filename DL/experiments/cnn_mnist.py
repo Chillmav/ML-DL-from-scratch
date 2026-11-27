@@ -1,7 +1,7 @@
 import pandas as pd
 import numpy as np
 from DL.structures.layers.nn import Sequential
-from DL.structures.layers.layers import Conv2d, Linear, ReLU, MaxPool2d, Flatten
+from DL.structures.layers.layers import Conv2d, Linear, ReLU, MaxPool2d, Flatten, BatchNorm2D, BatchNorm1D
 from DL.structures.layers.loss import mce
 from DL.utils.one_hot import one_hot
 from DL.structures.tensor import Tensor
@@ -12,18 +12,19 @@ df_test = pd.read_csv("/mnt/data/pochodnia/ML-DL-from-scratch/DL/data/fashion-mn
 y_train, X_train = df_train[:, 0], df_train[:, 1:].reshape(60_000, 1, 28, 28)
 y_test, X_test = df_test[:, 0], df_test[:, 1:].reshape(10_000, 1, 28, 28)
 
-
 cnn = Sequential(
     Conv2d(c_in=1, c_out=4, kernel_size=(3, 3), padding=(1, 1), stride=1),
+    BatchNorm2D(c=4),
     ReLU(),
     MaxPool2d(size=2),
     Flatten(),
     Linear(4 * 14 * 14, 32),
+    BatchNorm1D(32),
     ReLU(),
     Linear(32, 10)
 )
 
-X_train, y_train = X_train/ 255.0, y_train
+X_train, y_train = X_train / 255.0, y_train
 X_test, y_test = X_test / 255.0, y_test
 y_train, y_test = one_hot(y_train), one_hot(y_test)
 
@@ -31,7 +32,7 @@ import time
 
 BATCH_SIZE = 64
 LR = 1e-3
-EPOCHS = 20
+EPOCHS = 50
 
 for epoch in range(EPOCHS):
     start = time.perf_counter()
@@ -54,15 +55,17 @@ for epoch in range(EPOCHS):
         loss = mce(y, logits)
 
         # Reset gradients
-        for param in cnn.parameters():
-            param.grad = np.zeros_like(param.data, dtype=np.float64)
-
+        cnn.zero_grad()
         # Backward
         loss.backward()
 
         # SGD update
         for param in cnn.parameters():
             param.data -= LR * param.grad
+            # print(
+            #     np.linalg.norm(param.data),
+            #     np.linalg.norm(param.grad)
+            # )
 
         # Metrics
         batch_size = len(batch_indices)

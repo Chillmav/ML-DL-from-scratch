@@ -32,5 +32,20 @@ class Sequential(Module):
                 parameters.extend(l.parameters())
         return parameters
 
+    def zero_grad(self):
+        for l in self.layers:
+            if l.has_parameters:
+                l.zero_grad()
+
+    def inference(self):
+        for l in self.layers:
+            if hasattr(l, l.inference):
+                l.inference = True
+                
+    def train(self):
+        for l in self.layers:
+            if hasattr(l, l.inference):
+                l.inference = False
+
     
 

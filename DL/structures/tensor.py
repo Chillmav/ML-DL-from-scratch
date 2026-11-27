@@ -64,6 +64,28 @@ class Tensor:
         out._backward = _backward
         return out
 
+    def sqrt(self):
+
+        assert (self.data >= 0).all()
+        out = Tensor(np.sqrt(self.data), (self,), 'sqrt')
+
+        def _backward():
+            self.grad += out.grad / (2 * out.data)
+
+        out._backward = _backward
+        return out
+
+    def mean(self, axis=None):
+        
+        out = self.sum(axis=axis) / (self.data.shape[axis] if axis is not None else self.data.size)
+        return out
+
+    def var(self, axis=None, ddof=0):
+        if ddof==0:
+            return ((self - self.mean(axis=axis)) ** 2).mean(axis=axis)
+        else:
+            raise NotImplementedError
+        
     def __mul__(self, other: Tensor):
 
         other = other if isinstance(other, Tensor) else Tensor(other)
@@ -339,11 +361,11 @@ class Tensor:
 
     def sum(self, axis=None):
 
-        if axis==1:
-            out = Tensor(np.sum(self.data, axis=1, keepdims=True), (self, ), "sum, axis=1")
+        if axis is not None:
+            out = Tensor(np.sum(self.data, axis=axis, keepdims=True), (self, ), f"sum, axis={axis}")
         
-        def _backward():
-            self.grad += np.broadcast_to(out.grad, self.data.shape)
+            def _backward():
+                self.grad += np.broadcast_to(out.grad, self.data.shape)
 
             out._backward = _backward
 

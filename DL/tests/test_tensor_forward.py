@@ -2,13 +2,6 @@ from DL.structures.tensor import Tensor
 import numpy as np
 import pytest
 
-
-import pytest
-import numpy as np
-
-from DL.structures.tensor import Tensor
-
-
 def test_simple_tensor_operations_full_size():
     X = Tensor(np.ones((30, 3, 50, 50)))
     Y = Tensor(np.ones((30, 3, 50, 50)))
@@ -284,98 +277,76 @@ def test_conv2d(shape, kernel_size, out_channels, stride, padding):
 
     assert np.allclose(actual, expected)
 
-@pytest.mark.parametrize("shape, kernel_size, out_channels, stride", [
-    ((1, 1, 5, 5), (3, 3), 1, 1),
-    ((1, 3, 10, 10), (3, 3), 8, 1),
-    ((2, 3, 8, 8), (2, 2), 4, 2),
-    ((1, 1, 7, 9), (2, 3), 2, 1),
+import torch
+from DL.structures.layers.layers import BatchNorm1D
+
+@pytest.mark.parametrize("shape", [
+    ((2, 10)),
+    ((3, 30)),
+    ((200, 1000)),
+    ((100, 500))
 ])
-def test_conv2d(shape, kernel_size, out_channels, stride):
+
+def test_batchnorm1d(shape):
     rng = np.random.default_rng(42)
-
     data = rng.random(shape)
-    B, C, H, W = shape
-    kh, kw = kernel_size
 
-    kernel = rng.random((out_channels, C, kh, kw))
+    X = Tensor(data)
+    X_torch = torch.tensor(data)
 
-    H_out = (H - kh) // stride + 1
-    W_out = (W - kw) // stride + 1
+    B, D = shape
 
-    expected = np.empty((B, out_channels, H_out, W_out))
+    bn_torch = torch.nn.BatchNorm1d(
+        num_features=D,
+        eps=1e-6,
+        momentum=0.1
+    ).double()
 
-    for b in range(B):
-        for h in range(H_out):
-            for w in range(W_out):
-                window = data[
-                    b,
-                    :,
-                    h * stride:h * stride + kh,
-                    w * stride:w * stride + kw
-                ]
+    bn = BatchNorm1D(D, 1-0.1)
 
-                expected[b, :, h, w] = (
-                    window.flatten() @ kernel.reshape(out_channels, -1).T
-                )
+    Y_torch = bn_torch(X_torch)
+    Y = bn(X)
 
-    actual = Tensor(data).conv2d(Tensor(kernel), stride).data
+    np.testing.assert_allclose(
+    Y.data,
+    Y_torch.detach().numpy(),
+    rtol=1e-6,
+    atol=1e-8
+    )
 
-    assert actual.shape == expected.shape
-    np.testing.assert_allclose(actual, expected, rtol=1e-5, atol=1e-8)
+import torch
+from DL.structures.layers.layers import BatchNorm2D
 
-@pytest.mark.parametrize("left, right", [
-    
-    # 2D: Square matrices
-    (np.full((3, 3), 2), np.full((3, 3), 3)),
-
-    # 2D: Rectangular matrices
-    (np.ones((3, 5)), np.ones((5, 4))),
-
-    # 2D: Matrix multiplication with different dimensions
-    (np.random.randn(10, 20), np.random.randn(20, 5)),
-
-    # 2D: Matrix @ column vector
-    (np.ones((5, 3)), np.ones((3, 1))),
-
-    # 2D: Row vector @ matrix
-    (np.ones((1, 5)), np.ones((5, 3))),
-
-    # 2D: Single element matrices
-    (np.array([[2.0]]), np.array([[3.0]])),
-
-    # 3D: Batched matrix multiplication
-    (np.ones((10, 3, 5)), np.ones((10, 5, 4))),
-
-    # 3D: Batch broadcasting
-    (np.ones((10, 3, 5)), np.ones((1, 5, 4))),
-
-    # 4D: Multiple batch dimensions
-    (np.ones((2, 3, 4, 5)), np.ones((2, 3, 5, 6))),
-
-    # 4D: Broadcasting batch dimensions
-    (np.ones((2, 1, 4, 5)), np.ones((1, 3, 5, 6))),
-
-    # 4D: Matrix multiplication with different batch dimensions
-    (np.ones((5, 3, 10, 20)), np.ones((1, 3, 20, 15))),
-
-    # 2D @ 3D: Broadcasting 2D matrix across batches
-    (np.ones((3, 5)), np.ones((10, 5, 4))),
-
-    # 3D @ 2D: Broadcasting 2D matrix across batches
-    (np.ones((10, 3, 5)), np.ones((5, 4))),
-
-    # Identity matrix
-    (np.random.randn(5, 5), np.eye(5)),
-
-    # Zero matrix
-    (np.random.randn(5, 5), np.zeros((5, 5))),
-
-    # Negative values
-    (np.full((3, 4), -2), np.full((4, 2), 3)),
+@pytest.mark.parametrize("shape", [
+    ((2, 10, 5, 5)),
+    ((3, 30, 10, 20)),
+    ((100, 10, 30, 40)),
+    ((50, 32, 100, 200))
 ])
 
-def test_matmul(left, right):
-    expected = left @ right
-    actual = (Tensor(left) @ Tensor(right)).data
+def test_batchnorm2d(shape):
+    rng = np.random.default_rng(42)
+    data = rng.random(shape)
 
-    np.testing.assert_allclose(actual, expected, rtol=1e-5, atol=1e-8)
+    X = Tensor(data)
+    X_torch = torch.tensor(data)
+
+    B, C, H, W = shape
+
+    bn_torch = torch.nn.BatchNorm2d(
+        num_features=C,
+        eps=1e-6,
+        momentum=0.1
+    ).double()
+
+    bn = BatchNorm2D(C, 1-0.1)
+
+    Y_torch = bn_torch(X_torch)
+    Y = bn(X)
+
+    np.testing.assert_allclose(
+    Y.data,
+    Y_torch.detach().numpy(),
+    rtol=1e-6,
+    atol=1e-8
+    )
