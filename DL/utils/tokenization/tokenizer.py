@@ -1,20 +1,30 @@
 # https://github.com/karpathy/minbpe/blob/master/exercise.md exercise that inspired me to code up my tokenizer.
 import json 
 import ast
+import regex
+
+GPT4_SPLIT_PATTERN = r"""'(?i:[sdmt]|ll|ve|re)|[^\r\n\p{L}\p{N}]?+\p{L}+|\p{N}{1,3}| ?[^\s\p{L}\p{N}]++[\r\n]*|\s*[\r\n]|\s+(?!\S)|\s+"""
 
 class BasicTokenizer(): # Character Encoding: UTF-8
 
-    def __init__(self):
+    def __init__(self, regex=None):
         self.merges = {} # example entry: (240, 255): 256
         self.vocab = {}
-        pass
+        self.regex = regex
+
 
     def train(self, text, vocab_size=1024):
         self.merges.clear()
-        chunks = [
+        
+        if not self.regex:
+            chunks = [
             list(chunk.encode("utf-8"))
             for chunk in text.splitlines(keepends=True) # thats split with '\n' but preserves '\n'
-        ]
+                    ]
+        else:
+            # Pre-tokenization according to self.regex
+            text = regex.findall(self.regex, text) # ['Copy', ' dads', etc]
+            chunks = [list(chunk.encode('utf-8')) for chunk in text]
 
         for i in range(256, vocab_size): # i is our new token_id
             pairs_freq = {}
@@ -37,10 +47,15 @@ class BasicTokenizer(): # Character Encoding: UTF-8
 
     def encode(self, text): # rank rule
 
-        chunks = [
-        list(chunk.encode("utf-8"))
-        for chunk in text.splitlines(keepends=True) # thats split with '\n' but preserves '\n'
-                ]
+        if not self.regex:
+            chunks = [
+            list(chunk.encode("utf-8"))
+            for chunk in text.splitlines(keepends=True) # thats split with '\n' but preserves '\n'
+                    ]
+        else:
+            # Pre-tokenization according to self.regex
+            text = regex.findall(self.regex, text) # ['Copy', ' dads', etc]
+            chunks = [list(chunk.encode('utf-8')) for chunk in text]
 
         def pairs_spotting(chunk) -> dict:
             pairs = {}
@@ -124,7 +139,12 @@ class BasicTokenizer(): # Character Encoding: UTF-8
         return new_chunk
     
     def save_merges(self):
-        with open(f'DL/utils/tokenization/merges_{self.vocab_size}.json', 'w') as fp:
+
+        vocab_size = 256 + len(self.merges)
+        suffix = "_re" if self.regex else "_basic"
+
+        filename = f"merges_{vocab_size}{suffix}.json"
+        with open(filename, 'w') as fp:
             json.dump({str(k): v for k, v in self.merges.items()}, fp)
 
     def load_merges(self, path):
