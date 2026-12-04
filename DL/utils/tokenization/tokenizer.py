@@ -1,0 +1,155 @@
+# https://github.com/karpathy/minbpe/blob/master/exercise.md exercise that inspired me to code up my tokenizer.
+import json 
+import ast
+
+class BasicTokenizer(): # Character Encoding: UTF-8
+
+    def __init__(self):
+        self.merges = {} # example entry: (240, 255): 256
+        self.vocab = {}
+        pass
+
+    def train(self, text, vocab_size=1024):
+        self.merges.clear()
+        chunks = [
+            list(chunk.encode("utf-8"))
+            for chunk in text.splitlines(keepends=True) # thats split with '\n' but preserves '\n'
+        ]
+
+        for i in range(256, vocab_size): # i is our new token_id
+            pairs_freq = {}
+            for chunk in chunks:
+                for w in zip(chunk, chunk[1:]):
+                    if w in pairs_freq:
+                        pairs_freq[w] += 1
+                    else:
+                        pairs_freq[w] = 1
+
+            # okay so we have our dict with pairs_freq and now we take the most frequent pair to create a new token:
+
+            pair = self.keywithmaxminval(pairs_freq)
+
+            # merging:
+
+            self.merge_pair(pair, chunks, i)
+
+        self.save_merges()
+
+    def encode(self, text): # rank rule
+
+        chunks = [
+        list(chunk.encode("utf-8"))
+        for chunk in text.splitlines(keepends=True) # thats split with '\n' but preserves '\n'
+                ]
+
+        def pairs_spotting(chunk) -> dict:
+            pairs = {}
+            i = 0
+            while i < len(chunk) - 1:
+                p = (chunk[i], chunk[i+1])
+
+                if p not in pairs and p in self.merges:
+                    pairs[p] = self.merges[p]
+                i += 1
+            return pairs
+
+        for chunk_id, chunk in enumerate(chunks):
+            j = 0
+            while True:
+
+                pairs = pairs_spotting(chunk)
+                if not pairs:
+                    break
+                pair = self.keywithmaxminval(pairs, key=min)
+                new_chunk = self.merge_pair_in_chunk(pair, chunk, self.merges[pair])
+                chunk = new_chunk
+                j += 1
+            chunks[chunk_id] = chunk
+
+
+        return [token_id for chunk in chunks for token_id in chunk]
+
+    def decode(self, token_ids: list[int]):
+        i = 0
+        d = self.merges
+        v = list(d.values())
+        k = list(d.keys())
+        copy = token_ids.copy()
+        while i < len(copy):
+            token_id = copy[i]
+            if token_id >= 256:
+                index = v.index(copy[i])
+                l, r = k[index]
+                copy[i] = l
+                copy.insert(i+1, r)
+            else:
+                i += 1
+
+        return bytes(copy).decode("utf-8")
+
+    def keywithmaxminval(self, d, key=max):
+                
+        # pair = max(pairs_freq, key= pairs_freq.get)
+
+        # faster way:
+
+        v = list(d.values())
+        k = list(d.keys())
+        return k[v.index(key(v))]
+
+    def merge_pair(self, pair, chunks: list[list], token_id):
+
+        self.merges[pair] = token_id
+        
+        for chunk_id, chunk in enumerate(chunks):
+            new_chunk = self.merge_pair_in_chunk(pair, chunk, token_id)
+            chunks[chunk_id] = new_chunk
+
+    def merge_pair_in_chunk(self, pair, chunk: list[int], token_id):
+        iterator = enumerate(zip(chunk, chunk[1:]))
+        tokens_to_consume = len(chunk)
+        new_chunk = []
+        for i, p in iterator:
+            if p == pair:
+                new_chunk.append(token_id)
+                next(iterator, None)
+                tokens_to_consume -= 2
+            else:
+                new_chunk.append(chunk[i])
+                tokens_to_consume -= 1
+
+        if tokens_to_consume:
+            new_chunk.append(chunk[-1])
+
+        return new_chunk
+    
+    def save_merges(self):
+        with open(f'DL/utils/tokenization/merges_{self.vocab_size}.json', 'w') as fp:
+            json.dump({str(k): v for k, v in self.merges.items()}, fp)
+
+    def load_merges(self, path):
+
+        with open(path, "r") as f:
+            self.merges = {
+                ast.literal_eval(k): v
+                for k, v in json.load(f).items()
+            }  
+
+    def build_vocab(self):
+        
+        for i in range(256):
+            self.vocab[i] = bytes([i])
+        reversed_merges = {v: k for k, v in self.merges.items()}
+        for token_id, parts in reversed_merges.items():
+            l, r = parts
+            self.vocab[token_id] = self.vocab[l] + self.vocab[r]
+
+    def get_vocab(self):
+
+        return self.vocab 
+
+
+
+
+    
+    
