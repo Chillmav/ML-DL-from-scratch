@@ -9,13 +9,14 @@ with open("/mnt/data/pochodnia/ML-DL-from-scratch/DL/utils/tokenization/taylorsw
     text = "" # 185560 chars
     for line in f:
         text += line
-tokenizer.train(text)
+
+tokenizer.load_merges("DL/utils/tokenization/merges_1022_re.json")
 tokens = tokenizer.encode(text, bos=False, eos=False)
-model = NGram(tokens, n=3)
+model = NGram(tokens, n=6)
 rng = Random()
 
-input = tokenizer.encode("Taylor swift is")
-out_tokens = model.sample(input, 20, rng)
+input = tokenizer.encode("I hate her")
+out_tokens = model.sample(input, 50, rng)
 
 out = tokenizer.decode(out_tokens, skip_specials=True)
 
