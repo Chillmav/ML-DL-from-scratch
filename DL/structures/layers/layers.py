@@ -4,6 +4,21 @@ from DL.utils.init_weights import init_weights_linear, init_weights_conv, init_g
 import numpy as np
 from DL.structures.layers.nn import Module
 
+
+# from DL.structures.tensor import Tensor
+# import numpy as np
+
+# # def mce(y_real, logits: Tensor): # Multiclass Cross Entropy
+
+# #     shifted = logits - np.max(logits.data, axis=1, keepdims=True)
+# #     log_sum_exp = shifted.exp().sum(axis=1).log() # keepdims in tensor
+# #     log_softmax = shifted - log_sum_exp
+
+# #     loss = -(y_real * log_softmax).sum() / y_real.data.shape[0]
+    
+# #     return loss
+
+
 class Linear(Module):
 
     def __init__(self, c_in, c_out):

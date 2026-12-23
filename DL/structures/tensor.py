@@ -344,7 +344,7 @@ class Tensor:
         topo = []
         visited = set()
 
-        def build_topo(v: Tensor):
+        def build_topo(v: Tensor): # DFS based topological sort, so that i dont need to construct the adjacency list for example to use kahn's algorithm.
             if v not in visited:
                 visited.add(v)
 
