@@ -1,0 +1,7 @@
+# RX 7700 XT / gfx1101, Linux, ROCm 10.0.
+# Install after the base dependencies:
+# .venv/bin/python -m pip install -r requirements.txt
+# .venv/bin/python -m pip install -r requirements-rocm.txt
+--index-url https://stable.repo.amd.com/rocm/whl-next/
+torch[device-gfx1101]==2.13.0+rocm10.0.0
+torchvision[device-gfx1101]==0.28.0+rocm10.0.0

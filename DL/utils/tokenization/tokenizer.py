@@ -7,13 +7,18 @@ GPT4_SPLIT_PATTERN = r"""'(?i:[sdmt]|ll|ve|re)|[^\r\n\p{L}\p{N}]?+\p{L}+|\p{N}{1
 
 class BasicTokenizer(): # Character Encoding: UTF-8
 
-    def __init__(self, regex=None):
+    def __init__(self, regex=None, vocab_size=1024, specials=("<bos>", "<eos>")):
         self.merges = {} # example entry: (240, 255): 256
         self.vocab = {}
         self.regex = regex
+        self.vocab_size = vocab_size
+        if specials:
+            self.vocab_size -= len(specials)
+
+        self.specials = {s: self.vocab_size + i for i, s in enumerate(specials)}
 
 
-    def train(self, text, vocab_size=1024):
+    def train(self, text):
         self.merges.clear()
         
         if not self.regex:
@@ -26,7 +31,7 @@ class BasicTokenizer(): # Character Encoding: UTF-8
             text = regex.findall(self.regex, text) # ['Copy', ' dads', etc]
             chunks = [list(chunk.encode('utf-8')) for chunk in text]
 
-        for i in range(256, vocab_size): # i is our new token_id
+        for i in range(256, self.vocab_size): # i is our new token_id
             pairs_freq = {}
             for chunk in chunks:
                 for w in zip(chunk, chunk[1:]):
@@ -44,9 +49,11 @@ class BasicTokenizer(): # Character Encoding: UTF-8
             self.merge_pair(pair, chunks, i)
 
         self.save_merges()
+        self.build_vocab()
 
-    def encode(self, text): # rank rule
+    def encode(self, text, bos=True, eos=False): # rank rule
 
+        """BOS should be used for generation prompts, EOS for complete training documents"""
         if not self.regex:
             chunks = [
             list(chunk.encode("utf-8"))
@@ -81,26 +88,25 @@ class BasicTokenizer(): # Character Encoding: UTF-8
                 j += 1
             chunks[chunk_id] = chunk
 
+        out = [token_id for chunk in chunks for token_id in chunk]
+        if self.specials:
+            if bos:
+                out = [self.specials["<bos>"]] + out
+            if eos:
+                out += [self.specials["<eos>"]]
+            
+        return out
 
-        return [token_id for chunk in chunks for token_id in chunk]
+    def decode(self, token_ids: list[int], skip_specials=True):
+        """Using vocab, this function decodes tokens back to UTF-8 repr of text"""
 
-    def decode(self, token_ids: list[int]):
-        i = 0
-        d = self.merges
-        v = list(d.values())
-        k = list(d.keys())
-        copy = token_ids.copy()
-        while i < len(copy):
-            token_id = copy[i]
-            if token_id >= 256:
-                index = v.index(copy[i])
-                l, r = k[index]
-                copy[i] = l
-                copy.insert(i+1, r)
-            else:
-                i += 1
-
-        return bytes(copy).decode("utf-8")
+        if skip_specials:
+            combined = b"".join(self.vocab[token_id] for token_id in token_ids 
+                                if token_id not in (self.specials.values()))
+        else:
+            combined = b"".join(self.vocab[token_id] for token_id in token_ids)
+        
+        return combined.decode("utf-8")
 
     def keywithmaxminval(self, d, key=max):
                 
@@ -121,6 +127,7 @@ class BasicTokenizer(): # Character Encoding: UTF-8
             chunks[chunk_id] = new_chunk
 
     def merge_pair_in_chunk(self, pair, chunk: list[int], token_id):
+
         iterator = enumerate(zip(chunk, chunk[1:]))
         tokens_to_consume = len(chunk)
         new_chunk = []
@@ -140,10 +147,9 @@ class BasicTokenizer(): # Character Encoding: UTF-8
     
     def save_merges(self):
 
-        vocab_size = 256 + len(self.merges)
         suffix = "_re" if self.regex else "_basic"
 
-        filename = f"merges_{vocab_size}{suffix}.json"
+        filename = f"merges_{self.vocab_size + len(self.specials)}{suffix}.json"
         with open(filename, 'w') as fp:
             json.dump({str(k): v for k, v in self.merges.items()}, fp)
 
@@ -155,16 +161,27 @@ class BasicTokenizer(): # Character Encoding: UTF-8
                 for k, v in json.load(f).items()
             }  
 
+            self.build_vocab()
+
     def build_vocab(self):
         
         for i in range(256):
             self.vocab[i] = bytes([i])
         reversed_merges = {v: k for k, v in self.merges.items()}
+
         for token_id, parts in reversed_merges.items():
             l, r = parts
             self.vocab[token_id] = self.vocab[l] + self.vocab[r]
 
+        reversed_specials = {v: k for k, v in self.specials.items()}
+
+        for token_id, special in reversed_specials.items(): # {1025: <eos>, ...}
+            self.vocab[token_id] = special.encode("utf-8")
+
     def get_vocab(self):
+
+        if not self.vocab:
+            self.build_vocab()
 
         return self.vocab 
 
