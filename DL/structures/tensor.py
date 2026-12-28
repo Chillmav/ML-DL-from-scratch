@@ -4,6 +4,17 @@ import numpy as np
 import matplotlib.pyplot as plt
 from numpy.lib.stride_tricks import sliding_window_view
 
+
+# TODO:
+
+# conv2d()
+# max_pool2d()
+# avg_pool2d()
+# reshape()
+# flatten()
+# transpose()
+# pad()
+
 class Tensor:
 
     def __init__(self, data, _children=(), _op='', label=''):
@@ -52,6 +63,19 @@ class Tensor:
         out._backward = _backward
 
         return out
+
+    
+    def __getitem__(self, key: int | slice | tuple[int | slice, ...]) -> Tensor: # it works for my purposes
+        # python converts [:, t, :] into tuple -> (slice(None), t, slice(None))
+        
+        out = Tensor(self.data[key], (self, ), "get_item")
+
+        def _backward():
+            self.grad[key] += out.grad
+
+        out._backward = _backward
+
+        return out 
     
     def log(self):
 
@@ -300,9 +324,7 @@ class Tensor:
     
     def tanh(self):
         
-        n = self.data
-        e = np.exp(2*n)
-        t = (e - np.ones_like(self.data)) / (e + np.ones_like(self.data))
+        t = np.tanh(self.data)
         out = Tensor(t, (self, ), "tanh")
 
         def _backward():
@@ -340,19 +362,24 @@ class Tensor:
         return out
     
     def backward(self):
+        # iterative approach to topological order:
 
         topo = []
         visited = set()
+        topo_set = set()
+        stack = [self]
+        while stack:
+            node = stack[-1]
+            if node in visited:
+                if node not in topo_set:
+                    topo.append(node)
+                topo_set.add(node)
+                stack.pop()
 
-        def build_topo(v: Tensor): # DFS based topological sort, so that i dont need to construct the adjacency list for example to use kahn's algorithm.
-            if v not in visited:
-                visited.add(v)
-
-                for child in v._prev:
-                    build_topo(child)
-                topo.append(v)
-
-        build_topo(self)
+            else:
+                visited.add(node)
+                for child in node._prev:
+                    stack.append(child)
 
         self.grad = np.ones_like(self.data)
 

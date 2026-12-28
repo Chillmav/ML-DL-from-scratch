@@ -3,4 +3,9 @@ ML/data/
 .venv
 .vscode
 thrash
+<<<<<<< HEAD
+DL/data/
+=======
 DL/data
+DL/structures/word_embedding/data
+>>>>>>> 93df355

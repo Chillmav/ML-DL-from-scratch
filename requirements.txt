@@ -1,6 +1,10 @@
 numpy
 pandas
+<<<<<<< HEAD
+matplotlib
+=======
 matplotlib
 pytest
 torch
 tiktoken
+>>>>>>> 93df355
