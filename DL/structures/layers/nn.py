@@ -25,7 +25,7 @@ class Sequential(Module):
             X = l(X)
         return X
 
-    def parameters(self):
+    def parameters(self) -> list[np.ndarray]:
         parameters = []
         for l in self.layers:
             if hasattr(l, "parameters"):

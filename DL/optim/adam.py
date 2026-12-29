@@ -50,30 +50,30 @@ class AdamW:
     pass
 
 
-params = [
-    Tensor(data=np.array([
-        [0.5, -0.3, 0.8],
-        [0.1,  0.4, -0.2]
-    ], dtype=np.float32)),
+# params = [
+#     Tensor(data=np.array([
+#         [0.5, -0.3, 0.8],
+#         [0.1,  0.4, -0.2]
+#     ], dtype=np.float32)),
 
-    Tensor(data=np.array([
-        0.1, -0.2, 0.3
-    ], dtype=np.float32))
-]
+#     Tensor(data=np.array([
+#         0.1, -0.2, 0.3
+#     ], dtype=np.float32))
+# ]
 
-params[0].grad = np.array([
-    [0.2, -0.1, 0.3],
-    [-0.4, 0.5, -0.6]
-], dtype=np.float32)
+# params[0].grad = np.array([
+#     [0.2, -0.1, 0.3],
+#     [-0.4, 0.5, -0.6]
+# ], dtype=np.float32)
 
-params[1].grad = np.array([
-    0.05, -0.1, 0.2
-], dtype=np.float32)
+# params[1].grad = np.array([
+#     0.05, -0.1, 0.2
+# ], dtype=np.float32)
 
-optimizer = Adam(params, lr=0.01)
+# optimizer = Adam(params, lr=0.01)
 
-print(optimizer.first_moment)
-# optimizer.step()
+# print(optimizer.first_moment)
+# # optimizer.step()
 
-# for param in params:
-#     print(param.data)
+# # for param in params:
+# #     print(param.data)

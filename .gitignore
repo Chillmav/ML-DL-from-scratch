@@ -3,9 +3,13 @@ ML/data/
 .venv
 .vscode
 thrash
-<<<<<<< HEAD
 DL/data/
-=======
 DL/data
+DL/experiments
+taylorswift.txt
+
 DL/structures/word_embedding/data
->>>>>>> 93df355
+DL/concepts/data/timemachine.txt
+ML/010 - LDA_PCA_IRIS/Iris.csv
+ML/009 - LDA_vs_PCA/data.csv
+data.txt
